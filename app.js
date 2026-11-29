@@ -22,6 +22,18 @@
   };
   const known = new Set(store.get('fr-known', []));
   const saveKnown = () => store.set('fr-known', [...known]);
+  // A page brought back by the browser's Back button (or a tab coming to the front) is shown from
+  // memory without running this script again, so it rereads the marks and redraws itself.
+  const onReturn = (redraw) => {
+    const refresh = () => {
+      known.clear();
+      for (const id of store.get('fr-known', [])) known.add(id);
+      redraw();
+    };
+    window.addEventListener('pageshow', (e) => e.persisted && refresh());
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
+    window.addEventListener('storage', (e) => e.key === 'fr-known' && refresh());
+  };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const norm = (s) => String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -112,6 +124,7 @@
       paint();
     };
     $('tools').hidden = false;
+    onReturn(paint);
     paint();
   }
 
@@ -233,6 +246,7 @@
     };
 
     $('bar').hidden = false;
+    onReturn(draw);
     months();
     draw();
   }
